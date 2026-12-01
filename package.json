@@ -1,0 +1,55 @@
+{
+  "name": "dsh-lsp-java",
+  "version": "0.0.1",
+  "description": "Read-only Java language server for DeepSeek Harness: definition, references, implementation and hover, with an index kept outside the workspace.",
+  "type": "module",
+  "bin": {
+    "dsh-lsp-java": "bin/dsh-lsp-java.mjs"
+  },
+  "exports": {
+    ".": "./src/main.mjs",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "vendor/",
+    "docs/",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "start": "node ./bin/dsh-lsp-java.mjs --stdio",
+    "test": "node --test",
+    "check": "node --check ./bin/dsh-lsp-java.mjs && node --check ./src/main.mjs",
+    "spike": "node ./tools/grammar-spike.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "dsh",
+    "lsp",
+    "java",
+    "language-server",
+    "read-only"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "vscode-languageserver": "^11.0.2",
+    "vscode-languageserver-textdocument": "^1.0.16",
+    "web-tree-sitter": "0.25.0"
+  },
+  "author": "simons-jiang",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/simons-jiang/dsh-lsp-java.git"
+  },
+  "homepage": "https://github.com/simons-jiang/dsh-lsp-java#readme",
+  "bugs": {
+    "url": "https://github.com/simons-jiang/dsh-lsp-java/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
