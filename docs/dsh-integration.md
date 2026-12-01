@@ -30,7 +30,7 @@ cp package.json "package.json.bak-before-dsh-lsp-$(date +%Y%m%d-%H%M%S)"
             extensionToLanguage:
               ".java": java
             args:
-              - /Users/simon/Documents/myWorkspace/misc-workspace/dsh-lsp/bin/dsh-lsp-java.mjs
+              - /Users/simon/Documents/myWorkspace/misc-workspace/dsh-lsp-java/bin/dsh-lsp-java.mjs
               - --stdio
             initializationOptions:
               indexDir: /Users/simon/.dsh/lsp-data/dsh-lsp-java

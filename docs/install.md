@@ -56,8 +56,8 @@ SERVER="$(npm root -g)/dsh-lsp-java/bin/dsh-lsp-java.mjs"
 ### 方式 C：源码
 
 ```bash
-git clone <这个仓库> dsh-lsp
-cd dsh-lsp
+git clone <这个仓库> dsh-lsp-java
+cd dsh-lsp-java
 pnpm install --prod          # 或 npm install --omit=dev
 SERVER="$PWD/bin/dsh-lsp-java.mjs"
 NODE="$(command -v node)"

@@ -101,20 +101,122 @@ Java 源码 ── tree-sitter-java ──> 声明记录（类型/成员/javadoc
 `indexDir` 落在工作区根内，服务器会回退到默认目录并写 stderr 警告——不会在源码树里
 创建 `.project`、`.classpath`、`.settings` 或任何索引文件。
 
-## 快速开始
+## 安装
 
-要求 Node.js >= 20（DSH 自带 24.21 即可）。
+`dsh-lsp-java` 是标准的 stdio LSP 服务器，不是 DSH 插件。安装分两件事：**装服务器**，
+再让 DSH 的 `@deepseek-ai/dsh-lsp-stdio` **启动它**。要求 Node.js >= 20（DSH 自带 24.x 即可）。
+
+### 1. 装服务器
+
+已发布到 npm：
 
 ```bash
-pnpm install --prod
+npm install -g dsh-lsp-java@0.0.1
+SERVER="$(npm root -g)/dsh-lsp-java/bin/dsh-lsp-java.mjs"
+NODE="$(command -v node)"          # 必须绝对路径：GUI 的 PATH 往往只有 /usr/bin:/bin
+```
+
+不想污染全局就装到用户目录（免 sudo）：
+
+```bash
+npm install --prefix "$HOME/.local/lib/dsh-lsp" dsh-lsp-java@0.0.1
+SERVER="$HOME/.local/lib/dsh-lsp/node_modules/dsh-lsp-java/bin/dsh-lsp-java.mjs"
+```
+
+离线分发：`npm pack dsh-lsp-java@0.0.1` 得到 tarball，发给对方后用
+`npm install -g ./dsh-lsp-java-0.0.1.tgz`（同样可以配 `--prefix`）安装；源码方式要先
+`pnpm install --prod`，只拷 `src/` 会缺运行依赖。
+
+### 2. 在 DSH profile 里挂上
+
+编辑 `~/.dsh/profiles/desktop/cordis.patch.yml`（GUI 用 `desktop`，其它 profile 换目录）。
+
+**还没挂过 lsp**——加一段 `insert`：
+
+```yaml
+- insert:
+    - id: lsp
+      name: "@deepseek-ai/dsh-lsp"
+    - id: lsp-stdio
+      name: "@deepseek-ai/dsh-lsp-stdio"
+      config:
+        servers:
+          java:
+            command: /absolute/path/to/node
+            extensionToLanguage:
+              ".java": java
+            args:
+              - /absolute/path/to/dsh-lsp-java/bin/dsh-lsp-java.mjs
+              - --stdio
+            initializationOptions:
+              indexDir: /absolute/path/to/.dsh/lsp-data/dsh-lsp-java
+            maxDocumentBytes: 4000000
+    - id: tool-lsp
+      name: "@deepseek-ai/dsh-tool-lsp"
+```
+
+**已经挂着 lsp-stdio**（例如原来接 `intellij-server`）——不要重复 `insert`，按 id 覆盖：
+
+```yaml
+- id: lsp-stdio
+  config:
+    servers:
+      java:
+        command: /absolute/path/to/node
+        extensionToLanguage:
+          ".java": java
+        args:
+          - /absolute/path/to/dsh-lsp-java/bin/dsh-lsp-java.mjs
+          - --stdio
+        maxDocumentBytes: 4000000
+```
+
+要点：
+
+- `command` 和 `args[0]` 必须是**绝对路径**：DSH 直接 `spawn`，不经过 shell，`~`、`$VAR` 不会展开。
+- `command` 用 DSH 自带的 Node 最稳：`~/.dsh/dsh-runtimes/*/dependencies/node/bin/node`。
+- `dsh-lsp` / `dsh-lsp-stdio` / `dsh-tool-lsp` 的版本要与 DSH 本体一致（这一代是 `0.2.2-rc.5`）。
+- `indexDir` 可省略，默认 `${DSH_HOME:-~/.dsh}/lsp-data/dsh-lsp-java`；写了必须是绝对路径，
+  且不能落在工作区内（服务器会拒绝并回退）。
+- `tool-lsp` 决定 agent 能否调用 `lsp` 工具；只做 IDE 窗口导航可以不装。
+- 原来的 IntelliJ 参数（`--eula`、`--system-path`、`--data-sharing`、`--log-level`）全部删掉。
+
+### 3. 完全重启 DSH
+
+patch 只在启动时加载：**完全退出应用再打开**，不是刷新页面。
+
+### 4. 验证
+
+- 打开 Java 工作区，双击方法调用 / `⌘+单击`；`@Data` 类的 getter 调用应跳到字段。
+- stderr 应出现 `initialized root=... indexDir=...`、`indexed N Java files`（或 `loaded index: ...`）。
+- 索引在 `~/.dsh/lsp-data/dsh-lsp-java`；工作区里不应出现 `.project` / `.classpath` / `.settings`
+  或任何索引文件。
+
+### 卸载
+
+从 `cordis.patch.yml` 删掉对应段并完全重启，然后：
+
+```bash
+npm uninstall -g dsh-lsp-java
+rm -rf ~/.dsh/lsp-data/dsh-lsp-java
+```
+
+tarball 分发、Windows 路径、常见报错（`spawn ... ENOENT`、`Cannot find module`、
+`-32802`）见 [docs/install.md](docs/install.md)；本机从 IntelliJ 换过来的完整记录见
+[docs/dsh-integration.md](docs/dsh-integration.md)。
+
+## 本地运行与测试
+
+```bash
+pnpm install
 npm test
 node bin/dsh-lsp-java.mjs --stdio
 ```
 
-已发布到 npm：`npm install -g dsh-lsp-java@0.0.1`。通用安装（tarball、npm、源码、profile 模板）见
-[docs/install.md](docs/install.md)；本机替换 IntelliJ 的记录见 [docs/dsh-integration.md](docs/dsh-integration.md)。
+## 配置
 
-### `initializationOptions`
+`initializationOptions` 由 `dsh-lsp-stdio` 在启动服务器时传入（写在上面的 `servers.java` 下），
+所有键都可省略：
 
 | 键 | 默认 | 说明 |
 |---|---|---|
