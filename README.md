@@ -16,6 +16,44 @@ code action、语义高亮。目标是把“AI 和代码工作区真正需要的
 本项目用一个 tree-sitter 索引 + 一层保守的名字/接收者解析，覆盖这 4 个操作；
 一个约 1000 文件的 Maven 仓库冷索引约 0.7s，暖启动约 50ms，索引文件约 0.8MB。
 
+## 与 IntelliJ LSP 的实测对比
+
+同一台 Mac、同一个仓库 `pims-warehouse-service`（986 个 `.java`）；IntelliJ 用
+`intellij-server-2027.1` 的干净临时索引，本项目用 `dsh-lsp-java@0.0.1`。
+
+| 指标 | IntelliJ LSP | dsh-lsp-java | 差距 |
+|---|---:|---:|---:|
+| 安装体积 | 1.2 GB | 约 0.6 MB（tarball 约 100 KB） | 约 2100× |
+| 索引体积 | 530–577 MB | 0.76 MB gzip / 7.1 MB 原始 JSON | 约 75–760× |
+| 冷索引 | 27.4 s（initialize 2.2 s + ready 25.2 s） | 0.65–0.68 s | 约 40× |
+| 暖启动 | 9.0 s（initialize 2.7 s + ready 6.3 s） | 51 ms | 约 175× |
+| 峰值 RSS | 3.2 GB（冷）/ 932 MB（暖） | 110 MB（暖）/ 258–372 MB（查询后） | 约 3–29× |
+| 查询 RPC 中位 | 18–41 ms（见下） | 0–3 ms；首次定义 13 ms | 约 10–20× |
+| 索引文件数 | 95,412（含 Maven sources jar） | 986（仅工作区 `.java`） | — |
+| 授权 | 付费（本机测试时剩 21 天） | 无 | — |
+
+已有的 IntelliJ 工作区缓存也印证了量级：`tiangong-tk-order`（1166 文件）890 MB，
+`pims-manufacturing`（430 文件）1.0 GB。
+
+### 怎么读这张表
+
+- **不是同一口径**：IntelliJ 把 Maven 依赖的 `*-sources.jar` 也拆进索引（日志
+  `Updated 95412 files`），保存完整 PSI、类型和引用索引；本项目只存 986 个工作区
+  声明，外部源码在查询时按需读 jar。所以 75–760× 的体积差距里，一部分来自“少做”。
+- **冷索引**：IntelliJ 的 `ready` 是索引刷盘；Maven 导入在暖启动日志里约 7.8 s 完成，
+  冷启动还包含依赖下载。本项目 0.65 s 是 986 个文件解析 + gzip 落盘的全部时间。
+- **查询延迟**：本项目是进程内服务层耗时，走 `dsh-lsp-stdio` 的 JSON-RPC 再加
+  约 1–2 ms。IntelliJ 是 JSON-RPC 往返；这次 headless 运行里跨文件查询返回空
+  （项目模型未完全就绪），所以 18–41 ms 只是**空结果的往返下限**，不是有效结果的
+  公平对比；同文件 `documentSymbol`（30 ms）和声明 `hover`（23 ms）是有效结果。
+- **功能覆盖**：IntelliJ 是编译级 Java/Kotlin 模型，带诊断、补全、重构、Spring 等；
+  本项目只做 4 个只读操作，不做编译，精度是启发式的。这张表比较的是“完成同样 4 个
+  导航操作的成本”，不是功能全集。
+
+完整记录、查询用例与复现脚本见 [docs/evaluation.md](docs/evaluation.md)；
+对照工具：[compare-intellij.py](https://github.com/simons-jiang/dsh-lsp-java/blob/main/tools/compare-intellij.py)、
+[compare-ours.mjs](https://github.com/simons-jiang/dsh-lsp-java/blob/main/tools/compare-ours.mjs)。
+
 ## 四个操作
 
 | 操作 | LSP 方法 | 说明 |
