@@ -658,7 +658,7 @@ async function collectTypeReferences(index, context, target, store, add, deadlin
       if (node.text !== type.name) continue
       const position = positionOfNameNode(node)
       const symbol = symbolAt(fileContext, position)
-      if (symbol === undefined || symbol.kind === 'typeDeclaration' || symbol.kind === 'import') continue
+      if (symbol === undefined || symbol.kind === 'typeDeclaration') continue
       const targets = resolveTargets(index, fileContext, symbol, position)
       if (!targets.some((candidate) => sameTarget(index, candidate, target))) continue
       if (!add(locationOf(fileContext, fileContext.relPath, rangeOfNode(node)))) return

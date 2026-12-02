@@ -79,15 +79,23 @@ function declarationKind(node, parent) {
   if (parent.type === 'annotation_type_element_declaration' && parent.childForFieldName('name')?.equals(node)) return 'methodDeclaration'
   if (parent.type === 'enum_constant' && parent.childForFieldName('name')?.equals(node)) return 'enumConstantDeclaration'
   if (TYPE_NODE_TYPES.has(parent.type) && parent.childForFieldName('name')?.equals(node)) return 'typeDeclaration'
-  if (parent.type === 'field_declaration') return 'fieldDeclaration'
+  if (parent.type === 'field_declaration') {
+    const declarator = parent.namedChildren.find((child) => child.type === 'variable_declarator')
+    return declarator?.childForFieldName('name')?.equals(node) === true ? 'fieldDeclaration' : undefined
+  }
   if (parent.type === 'variable_declarator') {
     if (parent.childForFieldName('name')?.equals(node)) {
       const owner = hasAncestorOfType(parent, new Set(['field_declaration']))
       return owner === undefined ? 'localDeclaration' : 'fieldDeclaration'
     }
   }
-  if (parent.type === 'formal_parameter' || parent.type === 'spread_parameter') return 'parameterDeclaration'
-  if (parent.type === 'catch_formal_parameter') return 'parameterDeclaration'
+  if (parent.type === 'formal_parameter' || parent.type === 'catch_formal_parameter') {
+    return parent.childForFieldName('name')?.equals(node) === true ? 'parameterDeclaration' : undefined
+  }
+  if (parent.type === 'spread_parameter') {
+    const declarator = parent.namedChildren.find((child) => child.type === 'variable_declarator')
+    return declarator?.childForFieldName('name')?.equals(node) === true ? 'parameterDeclaration' : undefined
+  }
   return undefined
 }
 
