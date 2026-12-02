@@ -1,6 +1,6 @@
 {
   "name": "dsh-lsp-java",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "Read-only Java language server for DeepSeek Harness: definition, references, implementation and hover, with an index kept outside the workspace.",
   "type": "module",
   "bin": {
@@ -14,7 +14,7 @@
     "bin/",
     "src/",
     "vendor/",
-    "docs/",
+    "docs/*.md",
     "README.md",
     "LICENSE"
   ],

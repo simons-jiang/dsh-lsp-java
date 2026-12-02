@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## 0.0.2
+
+- **字段/参数的类型名被误判成声明**：`private SkuQueryReq req;` 里的 `SkuQueryReq` 以前被当成一个声明，`findReferences` 统计会漏掉它；现在只有变量名算声明，类型名正常参与解析。
+- **import 语句里的类型引用不再被跳过**：`import com.example.Foo;` 里的 `Foo` 现在会计入该类型的引用结果。
+- README 增加架构图（宿主 / 子进程 / 磁盘三层 + 查询链路），矢量源文件在 `docs/diagrams/`。
+
 ## 0.0.1
 
 首个可用版本。
