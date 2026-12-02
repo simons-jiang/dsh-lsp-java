@@ -65,7 +65,27 @@ code action、语义高亮。目标是把“AI 和代码工作区真正需要的
 
 `findReferences` 的 `context.includeDeclaration` 恒为 true（DSH 的 seam 契约）。
 
+## 架构
+
+![dsh-lsp-java 架构](docs/diagrams/architecture.svg)
+
+矢量源文件 [architecture.svg](docs/diagrams/architecture.svg)｜2x 位图 [architecture.png](docs/diagrams/architecture.png)。
+
+图分三层，箭头上的 ①–④ 就是一次查询的真实路径：
+
+| 层 | 角色 | 关键约束 |
+|---|---|---|
+| **DSH 宿主** | `dsh-tool-lsp`（`lsp` 工具）→ ① `ctx.lsp.query()` → `dsh-lsp` 按 `.java` 路由 → ② `dsh-lsp-stdio` | 每工作区一实例、工作区串行队列、临时打开（`didOpen` → 请求 → `didClose`）；它不理解 Java |
+| **子进程**（本仓库） | ③ `spawn node dsh-lsp-java.mjs --stdio` → ④ `initialize` → `main.mjs` → `service.mjs`（后台 `warmUp()`）→ `index/` · `resolve/` · `jar/` | 查询侧 `await state.ready`；外部类型只在工作区未命中 FQN 时才去 jar 里找 |
+| **磁盘** | 工作区 `*.java`（只读）、`<DSH_HOME>` 下的索引目录（可写）、`~/.m2` 的 `*-sources.jar`（只读） | 索引、jar 源码镜像全部落在工作区外——**工作区零写入** |
+
+启动代价：冷启动（全量 parse + `buildMaps` + gzip 落盘）986 文件约 650 ms；
+暖启动（gunzip + 反序列化）约 51 ms。每条路径都有硬上限：`maxFileBytes` 2 MB、
+`maxResults` 1000、`sourceJarBudget`（默认 1200）、AST 缓存 64 个文件、引用查询 deadline。
+
 ## 它怎么工作
+
+上图是组件与调用路径，这里再展开单次处理的数据流：
 
 ```
 Java 源码 ── tree-sitter-java ──> 声明记录（类型/成员/javadoc/import/名称集合）
@@ -254,7 +274,7 @@ src/resolve/               符号定位、类型解析、接收者、定义/引�
 src/jar/                   Maven 仓库定位、sources jar ZIP 读取、外部类型
 vendor/tree-sitter-java.wasm
 test/                      夹具 + 协议 e2e + 只读断言 + 合成 sources jar
-docs/                      集成与评测记录
+docs/                      集成与评测记录、架构图（docs/diagrams/）
 ```
 
 ## 测试
