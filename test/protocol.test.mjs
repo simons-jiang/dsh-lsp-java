@@ -99,7 +99,7 @@ test('stdio 协议：握手、能力、定义/悬停、索引落盘、工作区�
 
   await client.shutdown()
   assert.equal(client.exitCode, 0)
-  assert.match(client.stderr, /indexed 11 Java files/)
+  assert.match(client.stderr, /indexed 12 Java files/)
 
   const after = await snapshot(fixtureRoot)
   assert.deepEqual(after, before, 'server must not write anything under the workspace')

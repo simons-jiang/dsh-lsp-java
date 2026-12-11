@@ -166,6 +166,10 @@ test('Lombok 访问器 → 字段；静态 import → 方法', async () => {
   const accessor = await at('Features.java', 'lombokOrder.getAmount', 'getAmount')
   assert.match(await lineOf(accessor.locations[0]), /private String amount/)
 
+  // 访问器是父类 @Data 生成的，字段不在接收者自己的类里。
+  const inherited = await at('Features.java', 'lombokOrder.getReviserId', 'getReviserId')
+  assert.match(await lineOf(inherited.locations[0]), /private Long reviserId/)
+
   const staticImport = await at('Features.java', 'label(1L)', 'label(')
   assert.match(staticImport.locations[0].uri, /Helper\.java$/)
   assert.match(await lineOf(staticImport.locations[0]), /public static String label/)
