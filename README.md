@@ -1,7 +1,8 @@
 # dsh-lsp-java
 
-面向 AI 环境的**只读 Java 语言服务器**：只实现 DSH `ctx.lsp` 需要的四个操作——
-定义、引用、实现、悬停——用 tree-sitter 建索引，索引全部放在工作区之外。
+面向 AI 环境的**只读 Java 语言服务器**：实现 DSH `ctx.lsp` 需要的四个语义操作——
+定义、引用、实现、悬停——外加一个文件大纲（`textDocument/documentSymbol`），
+用 tree-sitter 建索引，索引全部放在工作区之外。
 
 它不是 IntelliJ IDE 的替代品，也不做编译：没有补全、诊断、重命名、格式化、
 code action、语义高亮。目标是把“AI 和代码工作区真正需要的语义导航”做小、做快、做便宜。

@@ -4,6 +4,8 @@
  * M1 只接通定义与悬停；引用与实现在 M2/M3 替换。
  */
 
+import { readFile } from 'node:fs/promises'
+import { fileURLToPath } from 'node:url'
 import { buildIndex, buildMaps } from './index/build.mjs'
 import { loadIndex, saveIndex } from './index/store.mjs'
 import { initExternal } from './jar/external.mjs'
@@ -11,6 +13,7 @@ import { ContextStore } from './resolve/context.mjs'
 import { symbolAt } from './resolve/symbol.mjs'
 import { resolveDefinition, resolveImplementation, resolveReferences } from './resolve/resolve.mjs'
 import { hoverAt } from './resolve/hover.mjs'
+import { documentSymbols } from './symbols.mjs'
 import { logInfo } from './log.mjs'
 
 /**
@@ -91,6 +94,26 @@ export function createService({ rootPath, rootUri, indexDir, config, documents }
     return locations.length === 0 ? null : locations
   }
 
+  /**
+   * 文件大纲（`textDocument/documentSymbol`）。
+   *
+   * 先把打开的文档当唯一事实来源（seam 的查询都是临时打开），没有打开过才读盘。
+   * 只解析这一个文件，不碰工作区索引，所以它比四个语义查询都快。
+   */
+  async function documentSymbol(params) {
+    const uri = params?.textDocument?.uri
+    if (typeof uri !== 'string' || uri === '') return null
+    let text = documents.get(uri)?.getText()
+    if (text === undefined) {
+      try {
+        text = await readFile(fileURLToPath(uri), 'utf8')
+      } catch {
+        return null
+      }
+    }
+    return documentSymbols(text)
+  }
+
   function dispose() {
     contexts.dispose()
   }
@@ -101,6 +124,7 @@ export function createService({ rootPath, rootUri, indexDir, config, documents }
     hover,
     references,
     implementation,
+    documentSymbol,
     dispose,
     get index() {
       return index
